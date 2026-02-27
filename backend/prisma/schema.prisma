@@ -1,0 +1,122 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum SportType {
+  FOOTBALL
+  CRICKET
+}
+
+enum LobbyStatus {
+  WAITING
+  LIVE
+  COMPLETED
+  ENDED
+}
+
+enum Position {
+  GK
+  DEF
+  MID
+  FWD
+}
+
+model User {
+  id            String    @id @default(uuid())
+  username      String    @unique
+  email         String    @unique
+  password_hash String
+  created_at    DateTime  @default(now())
+
+  hosted_lobbies      Lobby[]              @relation("HostedLobbies")
+  lobby_participations LobbyParticipant[]
+  bids                Bid[]
+  teams               Team[]
+}
+
+model Lobby {
+  id          String      @id @default(uuid())
+  host_id     String
+  sport_type  SportType   @default(FOOTBALL)
+  budget      BigInt      @default(100000000)
+  squad_size  Int         @default(15)
+  status      LobbyStatus @default(WAITING)
+  invite_code String      @unique
+  is_public   Boolean     @default(true)
+  created_at  DateTime    @default(now())
+
+  host          User               @relation("HostedLobbies", fields: [host_id], references: [id])
+  participants  LobbyParticipant[]
+  bids          Bid[]
+  teams         Team[]
+}
+
+model LobbyParticipant {
+  id               String   @id @default(uuid())
+  lobby_id         String
+  user_id          String
+  remaining_budget BigInt
+  joined_at        DateTime @default(now())
+
+  lobby Lobby @relation(fields: [lobby_id], references: [id])
+  user  User  @relation(fields: [user_id], references: [id])
+
+  @@unique([lobby_id, user_id])
+}
+
+model Player {
+  id         String   @id @default(uuid())
+  name       String
+  sport      SportType
+  position   Position
+  rating     Int      @default(70)
+  base_price BigInt   @default(1000000)
+  league     String
+
+  bids         Bid[]
+  team_players TeamPlayer[]
+}
+
+model Bid {
+  id         String   @id @default(uuid())
+  lobby_id   String
+  player_id  String
+  user_id    String
+  amount     BigInt
+  created_at DateTime @default(now())
+
+  lobby  Lobby  @relation(fields: [lobby_id], references: [id])
+  player Player @relation(fields: [player_id], references: [id])
+  user   User   @relation(fields: [user_id], references: [id])
+
+  @@index([lobby_id, player_id])
+}
+
+model Team {
+  id       String @id @default(uuid())
+  lobby_id String
+  user_id  String
+
+  lobby   Lobby        @relation(fields: [lobby_id], references: [id])
+  user    User         @relation(fields: [user_id], references: [id])
+  players TeamPlayer[]
+
+  @@unique([lobby_id, user_id])
+}
+
+model TeamPlayer {
+  id           String @id @default(uuid())
+  team_id      String
+  player_id    String
+  price_bought BigInt
+
+  team   Team   @relation(fields: [team_id], references: [id])
+  player Player @relation(fields: [player_id], references: [id])
+
+  @@unique([team_id, player_id])
+}
