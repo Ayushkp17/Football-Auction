@@ -1,25 +1,28 @@
 import rateLimit from 'express-rate-limit';
 
-export const loginLimiter = rateLimit({
-    windowMs: 60 * 1000,
-    max: 5,
-    message: { error: 'Too many login attempts. Try again in a minute.' },
-    standardHeaders: true,
-    legacyHeaders: false,
-});
-
-export const registerLimiter = rateLimit({
-    windowMs: 60 * 1000,
-    max: 10,
-    message: { error: 'Too many registration attempts. Try again in a minute.' },
-    standardHeaders: true,
-    legacyHeaders: false,
-});
-
+// General limiter: 60 req/min per IP — applies to all routes
 export const generalLimiter = rateLimit({
     windowMs: 60 * 1000,
-    max: 100,
-    message: { error: 'Too many requests. Slow down.' },
+    max: 60,
+    message: { error: 'Too many requests. Please slow down.' },
+    standardHeaders: true,
+    legacyHeaders: false,
+});
+
+// Auth limiter: 10 req/min per IP — prevents brute-force / account spam
+export const authLimiter = rateLimit({
+    windowMs: 60 * 1000,
+    max: 10,
+    message: { error: 'Too many authentication attempts. Please wait a minute.' },
+    standardHeaders: true,
+    legacyHeaders: false,
+});
+
+// REST bid limiter: 5 bids per 3 seconds per IP — prevents bid flooding via REST
+export const restBidLimiter = rateLimit({
+    windowMs: 3 * 1000,
+    max: 5,
+    message: { error: 'Bidding too fast. Slow down!' },
     standardHeaders: true,
     legacyHeaders: false,
 });

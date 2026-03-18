@@ -21,11 +21,13 @@ export function setupSocketServer(httpServer: HTTPServer): SocketServer {
     const io = new SocketServer(httpServer, {
         cors: {
             origin: function (origin, callback) {
-                // Allow all origins in dev mode to fix ngrok/proxy issues
-                if (env.NODE_ENV !== 'production' || !origin) {
+                // Only allow all origins in explicit development mode
+                if (env.NODE_ENV === 'development') {
+                    callback(null, true);
+                } else if (!origin || origin === env.FRONTEND_URL) {
                     callback(null, true);
                 } else {
-                    callback(null, env.FRONTEND_URL);
+                    callback(new Error(`CORS blocked origin: ${origin}`));
                 }
             },
             methods: ['GET', 'POST'],
@@ -91,14 +93,19 @@ export function setupSocketServer(httpServer: HTTPServer): SocketServer {
                 const state = await AuctionService.getAuctionState(lobbyId);
                 if (state.status === 'active' && state.currentPlayerId) {
                     const player = await prisma.player.findUnique({ where: { id: state.currentPlayerId } });
+                    const lobby = await prisma.lobby.findUnique({ where: { id: lobbyId }, select: { budget: true } });
+                    const scaleFactor = lobby ? Number(lobby.budget) / 100000000 : 1;
+                    const adjustedBasePrice = player ? Math.round(Number(player.base_price) * scaleFactor) : 0;
+                    
                     const budget = await AuctionService.getBudget(lobbyId, socket.userId!);
                     socket.emit('auction-state', {
+                        initialBudget: lobby?.budget.toString(),
                         currentPlayer: player ? {
                             id: player.id,
                             name: player.name,
                             position: player.position,
                             rating: player.rating,
-                            base_price: player.base_price.toString(),
+                            base_price: adjustedBasePrice.toString(),
                             league: player.league,
                         } : null,
                         highestBid: state.highestBid,
@@ -401,24 +408,29 @@ export async function startNextPlayerAuction(io: SocketServer, lobbyId: string) 
         return;
     }
 
-    // Set player in Redis
-    const timerEnd = await AuctionService.setCurrentPlayer(lobbyId, playerId, Number(player.base_price));
-
-    // Emit player-up event
+    // Fetch lobby to calculate scaled base price
     const lobby = await prisma.lobby.findUnique({
         where: { id: lobbyId },
         include: { participants: true },
     });
+    const scaleFactor = lobby ? Number(lobby.budget) / 100000000 : 1;
+    const adjustedBasePrice = Math.round(Number(player.base_price) * scaleFactor);
+
+    // Set player in Redis with adjusted price
+    const timerEnd = await AuctionService.setCurrentPlayer(lobbyId, playerId, adjustedBasePrice);
+
+    // Emit player-up event
     const userIds = lobby?.participants.map((p: { user_id: string }) => p.user_id) || [];
     const budgets = await AuctionService.getAllBudgets(lobbyId, userIds);
 
     io.to(lobbyId).emit('player-up', {
+        initialBudget: lobby?.budget.toString(),
         player: {
             id: player.id,
             name: player.name,
             position: player.position,
             rating: player.rating,
-            base_price: player.base_price.toString(),
+            base_price: adjustedBasePrice.toString(),
             league: player.league,
         },
         currentIndex: currentIndex + 1,

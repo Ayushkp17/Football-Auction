@@ -164,6 +164,41 @@ export class LobbyService {
             data: { status: 'ENDED' },
         });
 
+        // Clean up Redis
+        const { redis } = await import('../config/redis');
+        const keys = await redis.keys(`auction:${lobbyId}:*`);
+        if (keys.length > 0) await redis.del(...keys);
+
         return lobby;
+    }
+
+    static async cleanupExpiredLobbies() {
+        const tenMinutesAgo = new Date(Date.now() - 10 * 1000 * 60);
+
+        const expired = await prisma.lobby.findMany({
+            where: {
+                status: 'WAITING',
+                created_at: { lt: tenMinutesAgo }
+            }
+        });
+
+        if (expired.length > 0) {
+            const ids = expired.map(l => l.id);
+            await prisma.lobby.updateMany({
+                where: { id: { in: ids } },
+                data: { status: 'ENDED' }
+            });
+            
+            // Clean up Redis state for each lobby
+            const { redis } = await import('../config/redis');
+            for (const id of ids) {
+                const keys = await redis.keys(`auction:${id}:*`);
+                if (keys.length > 0) await redis.del(...keys);
+            }
+            
+            console.log(`🧹 Cleaned up ${expired.length} expired lobbies.`);
+        }
+        
+        return expired;
     }
 }

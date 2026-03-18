@@ -74,20 +74,10 @@ class ApiClient {
         }
     }
 
-    // Auth
-    async register(username: string, email: string, password: string) {
-        const data = await this.request<{ user: any; accessToken: string }>('/api/auth/register', {
+    async guestLogin(username: string, age: number) {
+        const data = await this.request<{ user: any; accessToken: string }>('/api/auth/guest-login', {
             method: 'POST',
-            body: JSON.stringify({ username, email, password }),
-        });
-        this.setToken(data.accessToken);
-        return data;
-    }
-
-    async login(email: string, password: string) {
-        const data = await this.request<{ user: any; accessToken: string }>('/api/auth/login', {
-            method: 'POST',
-            body: JSON.stringify({ email, password }),
+            body: JSON.stringify({ username, age }),
         });
         this.setToken(data.accessToken);
         return data;

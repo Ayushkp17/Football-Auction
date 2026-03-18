@@ -1,74 +1,56 @@
 import { Router, Request, Response } from 'express';
 import { AuthService } from '../services/authService';
-import { loginLimiter, registerLimiter } from '../middlewares/rateLimiter';
 import { authMiddleware, AuthRequest } from '../middlewares/authMiddleware';
 import { prisma } from '../config/db';
 
+// Username must be 3-20 chars, alphanumeric / underscore / hyphen / space only
+// This prevents stored-XSS payloads from being saved into the database
+const USERNAME_REGEX = /^[a-zA-Z0-9_\- ]{3,20}$/;
+
 const router = Router();
 
-// Register
-router.post('/register', registerLimiter, async (req: Request, res: Response): Promise<void> => {
+// Guest Login
+router.post('/guest-login', async (req: Request, res: Response): Promise<void> => {
     try {
-        const { username, email, password } = req.body;
+        const { username, age } = req.body;
 
-        if (!username || !email || !password) {
-            res.status(400).json({ error: 'Username, email, and password are required' });
-            return;
-        }
-        if (password.length < 6) {
-            res.status(400).json({ error: 'Password must be at least 6 characters' });
-            return;
-        }
-        if (username.length < 3 || username.length > 20) {
-            res.status(400).json({ error: 'Username must be 3-20 characters' });
+        if (!username || !age) {
+            res.status(400).json({ error: 'Username and age are required' });
             return;
         }
 
-        const result = await AuthService.register(username, email, password);
+        // Sanitize: strip leading/trailing whitespace
+        const cleanUsername = (username as string).trim();
+
+        // Validate username format — prevent stored XSS and injection
+        if (!USERNAME_REGEX.test(cleanUsername)) {
+            res.status(400).json({ error: 'Username must be 3-20 characters and contain only letters, numbers, spaces, hyphens, or underscores.' });
+            return;
+        }
+
+        const ageNum = Number(age);
+        if (!Number.isInteger(ageNum) || ageNum < 1 || ageNum > 99) {
+            res.status(400).json({ error: 'Age must be a whole number between 1 and 99.' });
+            return;
+        }
+
+        const result = await AuthService.guestLogin(cleanUsername, ageNum);
 
         // Set refresh token as HTTP-only cookie
         res.cookie('refreshToken', result.refreshToken, {
             httpOnly: true,
             secure: process.env.NODE_ENV === 'production',
-            sameSite: 'lax',
-            maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+            sameSite: 'strict',
+            maxAge: 7 * 24 * 60 * 60 * 1000,
             path: '/api/auth',
         });
 
-        res.status(201).json({
+        res.status(200).json({
             user: result.user,
             accessToken: result.accessToken,
         });
     } catch (err: any) {
         res.status(400).json({ error: err.message });
-    }
-});
-
-// Login
-router.post('/login', loginLimiter, async (req: Request, res: Response): Promise<void> => {
-    try {
-        const { email, password } = req.body;
-        if (!email || !password) {
-            res.status(400).json({ error: 'Email and password are required' });
-            return;
-        }
-
-        const result = await AuthService.login(email, password);
-
-        res.cookie('refreshToken', result.refreshToken, {
-            httpOnly: true,
-            secure: process.env.NODE_ENV === 'production',
-            sameSite: 'lax',
-            maxAge: 7 * 24 * 60 * 60 * 1000,
-            path: '/api/auth',
-        });
-
-        res.json({
-            user: result.user,
-            accessToken: result.accessToken,
-        });
-    } catch (err: any) {
-        res.status(401).json({ error: err.message });
     }
 });
 
@@ -86,7 +68,7 @@ router.post('/refresh', async (req: Request, res: Response): Promise<void> => {
         res.cookie('refreshToken', tokens.refreshToken, {
             httpOnly: true,
             secure: process.env.NODE_ENV === 'production',
-            sameSite: 'lax',
+            sameSite: 'strict',
             maxAge: 7 * 24 * 60 * 60 * 1000,
             path: '/api/auth',
         });
@@ -102,7 +84,7 @@ router.get('/me', authMiddleware, async (req: AuthRequest, res: Response): Promi
     try {
         const user = await prisma.user.findUnique({
             where: { id: req.user!.userId },
-            select: { id: true, username: true, email: true, created_at: true },
+            select: { id: true, username: true, email: true, created_at: true, age: true },
         });
         if (!user) {
             res.status(404).json({ error: 'User not found' });

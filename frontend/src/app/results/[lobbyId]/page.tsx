@@ -27,7 +27,7 @@ export default function ResultsPage() {
 
     useEffect(() => {
         if (!authLoading && !user) {
-            router.push('/login');
+            router.push('/');
             return;
         }
         if (user) {
@@ -71,15 +71,15 @@ export default function ResultsPage() {
 
             <main className="max-w-[1400px] mx-auto px-6 py-12 relative z-10">
                 {/* Header / Celebration */}
-                <div className="text-center space-y-4 mb-20">
-                    <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-accent-gold/10 border border-accent-gold/20 text-accent-gold text-[10px] font-black uppercase tracking-[0.3em] mb-4 italic">
+                <div className="text-center space-y-4 mb-12 md:mb-20">
+                    <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-accent-gold/10 border border-accent-gold/20 text-accent-gold text-[8px] md:text-[10px] font-black uppercase tracking-[0.3em] mb-4 italic">
                         <span className="material-symbols-outlined text-sm">military_tech</span>
                         Season Finale
                     </div>
-                    <h1 className="text-6xl md:text-8xl font-black tracking-tighter text-white uppercase italic leading-none hero-gradient-text drop-shadow-2xl">
+                    <h1 className="text-4xl md:text-8xl font-black tracking-tighter text-white uppercase italic leading-none hero-gradient-text drop-shadow-2xl">
                         Arena Results
                     </h1>
-                    <p className="text-slate-400 text-lg font-medium max-w-xl mx-auto italic">
+                    <p className="text-xs md:text-lg text-slate-400 font-medium max-w-xl mx-auto italic px-4">
                         The hammer has fallen. Behold the supreme managers of the draft.
                     </p>
                 </div>
@@ -109,13 +109,13 @@ export default function ResultsPage() {
                         </div>
 
                         {/* 3rd Place */}
-                        <div className="order-3 md:order-3 glass rounded-[32px] p-8 border-white/5 bg-gradient-to-t from-orange-500/5 to-transparent flex flex-col items-center gap-6 group hover:translate-y-[-8px] transition-all duration-500">
-                            <div className="w-16 h-16 rounded-2xl bg-orange-500/20 border-2 border-orange-500/40 flex items-center justify-center text-orange-500 text-3xl font-black italic">3</div>
+                        <div className="order-3 md:order-3 glass rounded-[32px] p-6 md:p-8 border-white/5 bg-gradient-to-t from-orange-500/5 to-transparent flex flex-col items-center gap-4 md:gap-6 group hover:translate-y-[-8px] transition-all duration-500">
+                            <div className="w-12 h-12 md:w-16 md:h-16 rounded-2xl bg-orange-500/20 border-2 border-orange-500/40 flex items-center justify-center text-orange-500 text-2xl md:text-3xl font-black italic">3</div>
                             <div className="text-center space-y-1">
-                                <h3 className="text-xl font-black text-white uppercase italic tracking-tighter">{results[2].username}</h3>
-                                <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest text-orange-400">Bronze Elite</p>
+                                <h3 className="text-lg md:text-xl font-black text-white uppercase italic tracking-tighter">{results[2].username}</h3>
+                                <p className="text-[8px] md:text-[10px] font-black text-slate-500 uppercase tracking-widest text-orange-400">Bronze Elite</p>
                             </div>
-                            <div className="text-3xl font-black text-white italic">{results[2].squadRating}</div>
+                            <div className="text-2xl md:text-3xl font-black text-white italic">{results[2].squadRating}</div>
                         </div>
                     </div>
                 )}
@@ -190,27 +190,27 @@ export default function ResultsPage() {
                             <div className="flex flex-col items-center gap-12 relative z-10">
                                 <h2 className="text-xs font-black uppercase tracking-[0.5em] text-slate-500 italic">EXHIBITION MATCH ENGINE</h2>
 
-                                <div className="w-full flex flex-col md:flex-row items-center justify-center gap-12 md:gap-24">
-                                    <div className="text-center md:text-right space-y-4 flex-1">
-                                        <p className="text-[10px] font-black text-primary uppercase tracking-widest">Home Team</p>
-                                        <h3 className="text-4xl md:text-5xl font-black text-white uppercase italic tracking-tighter">{matchTeamA.username}</h3>
-                                        <div className="text-xs font-bold text-slate-500 uppercase tracking-[0.2em] italic">Rating: {matchTeamA.squadRating}</div>
+                                <div className="w-full flex flex-col md:flex-row items-center justify-center gap-8 md:gap-24">
+                                    <div className="text-center md:text-right space-y-2 md:space-y-4 flex-1">
+                                        <p className="text-[8px] md:text-[10px] font-black text-primary uppercase tracking-widest">Home Team</p>
+                                        <h3 className="text-2xl md:text-5xl font-black text-white uppercase italic tracking-tighter">{matchTeamA.username}</h3>
+                                        <div className="text-[10px] md:text-xs font-bold text-slate-500 uppercase tracking-[0.2em] italic">Rating: {matchTeamA.squadRating}</div>
                                     </div>
 
-                                    <div className="flex items-center gap-8">
-                                        <div className="text-7xl md:text-9xl font-black italic text-white leading-none tracking-tighter drop-shadow-2xl">
+                                    <div className="flex items-center gap-4 md:gap-8">
+                                        <div className="text-5xl md:text-9xl font-black italic text-white leading-none tracking-tighter drop-shadow-2xl">
                                             {matchResult.goalsA}
                                         </div>
-                                        <div className="text-2xl font-black text-primary italic px-6 py-2 bg-primary/10 border border-primary/20 rounded-full">VS</div>
-                                        <div className="text-7xl md:text-9xl font-black italic text-white leading-none tracking-tighter drop-shadow-2xl">
+                                        <div className="text-lg md:text-2xl font-black text-primary italic px-4 py-1.5 md:px-6 md:py-2 bg-primary/10 border border-primary/20 rounded-full">VS</div>
+                                        <div className="text-5xl md:text-9xl font-black italic text-white leading-none tracking-tighter drop-shadow-2xl">
                                             {matchResult.goalsB}
                                         </div>
                                     </div>
 
-                                    <div className="text-center md:text-left space-y-4 flex-1">
-                                        <p className="text-[10px] font-black text-primary uppercase tracking-widest">Away Team</p>
-                                        <h3 className="text-4xl md:text-5xl font-black text-white uppercase italic tracking-tighter">{matchTeamB.username}</h3>
-                                        <div className="text-xs font-bold text-slate-500 uppercase tracking-[0.2em] italic">Rating: {matchTeamB.squadRating}</div>
+                                    <div className="text-center md:text-left space-y-2 md:space-y-4 flex-1">
+                                        <p className="text-[8px] md:text-[10px] font-black text-primary uppercase tracking-widest">Away Team</p>
+                                        <h3 className="text-2xl md:text-5xl font-black text-white uppercase italic tracking-tighter">{matchTeamB.username}</h3>
+                                        <div className="text-[10px] md:text-xs font-bold text-slate-500 uppercase tracking-[0.2em] italic">Rating: {matchTeamB.squadRating}</div>
                                     </div>
                                 </div>
 
