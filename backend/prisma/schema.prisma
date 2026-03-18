@@ -9,7 +9,6 @@ datasource db {
 
 enum SportType {
   FOOTBALL
-  CRICKET
 }
 
 enum LobbyStatus {
@@ -31,6 +30,7 @@ model User {
   username      String    @unique
   email         String    @unique
   password_hash String
+  age           Int?      @default(0)
   created_at    DateTime  @default(now())
 
   hosted_lobbies      Lobby[]              @relation("HostedLobbies")

@@ -11,36 +11,34 @@ export interface TokenPayload {
 }
 
 export class AuthService {
-    static async register(username: string, email: string, password: string) {
-        const existing = await prisma.user.findFirst({
-            where: { OR: [{ email }, { username }] },
+    static async guestLogin(username: string, age: number) {
+        // Find existing user with this username or create a new one
+        let user = await prisma.user.findUnique({
+            where: { username },
+            select: { id: true, username: true, email: true, created_at: true, age: true },
         });
-        if (existing) {
-            throw new Error(existing.email === email ? 'Email already registered' : 'Username already taken');
-        }
 
-        const password_hash = await bcrypt.hash(password, SALT_ROUNDS);
-        const user = await prisma.user.create({
-            data: { username, email: email.toLowerCase(), password_hash },
-            select: { id: true, username: true, email: true, created_at: true },
-        });
+        if (!user) {
+            // Generate a dummy email
+            const email = `guest_${Math.random().toString(36).substring(2, 9)}@arena.guest`;
+            const dummy_password = Math.random().toString(36).substring(2, 12);
+            const password_hash = await bcrypt.hash(dummy_password, SALT_ROUNDS);
+
+            user = await prisma.user.create({
+                data: { username, email, password_hash, age },
+                select: { id: true, username: true, email: true, created_at: true, age: true },
+            });
+        } else {
+            // If user exists, update age if provided
+            user = await prisma.user.update({
+                where: { id: user.id },
+                data: { age },
+                select: { id: true, username: true, email: true, created_at: true, age: true },
+            });
+        }
 
         const tokens = AuthService.generateTokens({ userId: user.id, username: user.username });
         return { user, ...tokens };
-    }
-
-    static async login(email: string, password: string) {
-        const user = await prisma.user.findUnique({ where: { email: email.toLowerCase() } });
-        if (!user) throw new Error('Invalid credentials');
-
-        const valid = await bcrypt.compare(password, user.password_hash);
-        if (!valid) throw new Error('Invalid credentials');
-
-        const tokens = AuthService.generateTokens({ userId: user.id, username: user.username });
-        return {
-            user: { id: user.id, username: user.username, email: user.email, created_at: user.created_at },
-            ...tokens,
-        };
     }
 
     static async refreshToken(token: string) {

@@ -65,6 +65,7 @@ export default function AuctionPage() {
     const [soldInfo, setSoldInfo] = useState<any>(null);
     const [auctionComplete, setAuctionComplete] = useState(false);
     const [budgets, setBudgets] = useState<Record<string, number>>({});
+    const [initialBudget, setInitialBudget] = useState<number>(100000000);
 
     // End-auction voting state
     const [endVoteCount, setEndVoteCount] = useState(0);
@@ -85,34 +86,39 @@ export default function AuctionPage() {
     const socketRef = useRef<any>(null);
     const lastResultProcessedRef = useRef<number>(0); // Store timestamp of last processed result
 
-    // Play sounds
-    const playSoundRef = useRef((type: string) => {
+    const audioCtxRef = useRef<AudioContext | null>(null);
+    const playSound = useCallback((type: string) => {
         try {
-            const ctx = new AudioContext();
+            if (!audioCtxRef.current) {
+                audioCtxRef.current = new (window.AudioContext || (window as any).webkitAudioContext)();
+            }
+            const ctx = audioCtxRef.current;
+            if (ctx.state === 'suspended') ctx.resume();
+
             const oscillator = ctx.createOscillator();
             const gainNode = ctx.createGain();
             oscillator.connect(gainNode);
             gainNode.connect(ctx.destination);
-            gainNode.gain.value = 0.15;
+            gainNode.gain.value = 0.1;
 
             if (type === 'bid') {
                 oscillator.frequency.value = 800;
                 oscillator.type = 'sine';
-                gainNode.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.2);
-                oscillator.start(); oscillator.stop(ctx.currentTime + 0.2);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.1);
+                oscillator.start(); oscillator.stop(ctx.currentTime + 0.1);
             } else if (type === 'warning') {
                 oscillator.frequency.value = 400;
                 oscillator.type = 'square';
-                gainNode.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3);
-                oscillator.start(); oscillator.stop(ctx.currentTime + 0.3);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.2);
+                oscillator.start(); oscillator.stop(ctx.currentTime + 0.2);
             } else if (type === 'sold') {
                 oscillator.frequency.value = 600;
                 oscillator.type = 'sine';
-                gainNode.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.5);
-                oscillator.start(); oscillator.stop(ctx.currentTime + 0.5);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.4);
+                oscillator.start(); oscillator.stop(ctx.currentTime + 0.4);
             }
-        } catch { }
-    });
+        } catch (e) { console.warn('Audio play failed', e); }
+    }, []);
 
     // Timer logic
     useEffect(() => {
@@ -125,7 +131,7 @@ export default function AuctionPage() {
             setTimeRemaining(remaining);
 
             if (remaining <= 5 && remaining > 0) {
-                playSoundRef.current('warning');
+                playSound('warning');
             }
 
             if (remaining <= 0) {
@@ -153,6 +159,7 @@ export default function AuctionPage() {
         // Auction state (reconnection)
         socket.on('auction-state', (data: any) => {
             stateReceived = true;
+            if (data.initialBudget) setInitialBudget(parseInt(data.initialBudget, 10));
             if (data.currentPlayer) setCurrentPlayer(data.currentPlayer);
             if (data.highestBid) setHighestBid(data.highestBid);
             if (data.highestBidder) setHighestBidder(data.highestBidder);
@@ -180,6 +187,7 @@ export default function AuctionPage() {
                         return;
                     }
 
+                    if (data.initialBudget) setInitialBudget(parseInt(data.initialBudget, 10));
                     if (data.currentPlayer) {
                         // Clear sold info if we've moved to a new player
                         if (currentPlayer && data.currentPlayer.id !== currentPlayer.id) {
@@ -234,7 +242,7 @@ export default function AuctionPage() {
                         lastResultProcessedRef.current = data.lastResult.timestamp;
                         if (data.lastResult.type === 'sold') {
                             setSoldInfo(data.lastResult);
-                            playSoundRef.current('sold');
+                            playSound('sold');
                         } else if (data.lastResult.type === 'skipped') {
                             setSoldInfo({ skipped: true });
                         }
@@ -250,6 +258,7 @@ export default function AuctionPage() {
 
         // New player up for auction
         socket.on('player-up', (data: any) => {
+            if (data.initialBudget) setInitialBudget(parseInt(data.initialBudget, 10));
             setWaitingPlayers({ connected: 0, total: 0 }); // Clear waiting state
             setCurrentPlayer(data.player);
             setHighestBid(parseInt(data.player.base_price));
@@ -275,7 +284,7 @@ export default function AuctionPage() {
                 { userId: data.userId, username: data.username, amount: data.amount, time: new Date().toLocaleTimeString() },
                 ...prev.slice(0, 20),
             ]);
-            playSoundRef.current('bid');
+            playSound('bid');
         });
 
         // Timer update from server
@@ -285,7 +294,7 @@ export default function AuctionPage() {
 
         // Player sold
         socket.on('player-sold', (data: any) => {
-            playSoundRef.current('sold');
+            playSound('sold');
             setSoldInfo(data);
             if (data.buyer.userId === user?.id) {
                 setBudget(data.remainingBudget);
@@ -454,10 +463,10 @@ export default function AuctionPage() {
     const budgetClass = budgetPercent < 15 ? 'critical' : budgetPercent < 35 ? 'low' : '';
 
     return (
-        <div className="bg-background min-h-screen text-slate-100 selection:bg-primary/30 font-sans stadium-bg overflow-hidden flex flex-col">
+        <div className="bg-background min-h-screen text-slate-100 selection:bg-primary/30 font-sans stadium-bg overflow-x-hidden flex flex-col">
             <Navbar />
 
-            <main className="flex-1 flex flex-col lg:grid lg:grid-cols-12 gap-6 p-6 max-w-[1600px] mx-auto w-full overflow-hidden">
+            <main className="flex-1 flex flex-col lg:grid lg:grid-cols-12 gap-4 md:gap-6 p-4 md:p-6 max-w-[1600px] mx-auto w-full overflow-hidden pt-24 md:pt-28">
                 {/* Left Column: Player Card & Progress */}
                 <div className="lg:col-span-4 flex flex-col gap-6 overflow-y-auto pr-2 pb-6 custom-scrollbar">
                     <div className="glass rounded-[32px] p-6 relative overflow-hidden border-white/5">
@@ -588,9 +597,11 @@ export default function AuctionPage() {
                     </div>
 
                     {/* Bidding Controls */}
-                    <div className="glass rounded-[32px] p-8 space-y-6 border-white/5">
-                        <div className="grid grid-cols-3 gap-3">
-                            {[500000, 1000000, 2000000, 5000000, 10000000, 20000000].map((inc) => (
+                    <div className="glass rounded-[32px] p-4 md:p-8 space-y-6 border-white/5">
+                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 md:gap-3">
+                            {[500000, 1000000, 2000000, 5000000, 10000000, 20000000]
+                                .map((inc) => Math.round(inc * (initialBudget / 100000000)))
+                                .map((inc) => (
                                 <button
                                     key={inc}
                                     onClick={() => placeBid(inc)}

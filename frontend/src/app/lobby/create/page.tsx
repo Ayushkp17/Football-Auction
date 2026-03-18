@@ -16,7 +16,7 @@ export default function CreateLobbyPage() {
     const [loading, setLoading] = useState(false);
 
     if (authLoading) return <div className="loading-page"><div className="spinner"></div></div>;
-    if (!user) { router.push('/login'); return null; }
+    if (!user) { router.push('/'); return null; }
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -29,7 +29,7 @@ export default function CreateLobbyPage() {
                 squadSize,
                 isPublic,
             });
-            router.push(`/lobby/${data.lobby.id}`);
+            router.replace(`/lobby/${data.lobby.id}`);
         } catch (err: any) {
             setError(err.message);
         } finally {
@@ -41,19 +41,23 @@ export default function CreateLobbyPage() {
         <div className="bg-background min-h-screen text-slate-100 selection:bg-primary/30 font-sans premium-bg flex flex-col pt-20">
             <Navbar />
 
-            <main className="flex-1 flex items-center justify-center p-6 relative z-10">
-                <div className="max-w-2xl w-full glass rounded-[48px] p-12 border-white/5 relative overflow-hidden shadow-[0_0_80px_rgba(140,43,238,0.1)]">
+            <main className="flex-1 flex items-center justify-center p-4 md:p-6 relative z-10">
+                <div className="max-w-2xl w-full glass rounded-[32px] md:rounded-[48px] p-6 md:p-12 border-white/5 relative overflow-hidden shadow-[0_0_80px_rgba(140,43,238,0.1)]">
                     <div className="absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r from-transparent via-primary/50 to-transparent"></div>
 
-                    <div className="space-y-2 mb-12 text-center">
-                        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-[10px] font-black uppercase tracking-[0.3em] italic mb-4">
+                    <div className="space-y-2 mb-8 md:mb-12 text-center">
+                        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-[8px] md:text-[10px] font-black uppercase tracking-[0.3em] italic mb-4">
                             <span className="material-symbols-outlined text-xs">room_preferences</span>
                             Draft Configuration
                         </div>
-                        <h1 className="text-5xl font-black text-white italic tracking-tighter uppercase leading-none hero-gradient-text drop-shadow-xl py-2">
+                        <h1 className="text-3xl md:text-5xl font-black text-white italic tracking-tighter uppercase leading-none hero-gradient-text drop-shadow-xl py-2">
                             Deploy Arena
                         </h1>
-                        <p className="text-slate-500 font-medium italic">Architect your custom auction environment.</p>
+                        <p className="text-xs md:text-sm text-slate-500 font-medium italic">Architect your custom auction environment.</p>
+                        <p className="text-[8px] md:text-[10px] text-primary/60 font-black uppercase tracking-[0.2em] mt-2 italic flex items-center justify-center gap-1">
+                            <span className="material-symbols-outlined text-[10px] md:text-[12px]">info</span>
+                            Lobby expires if not started within 10 minutes
+                        </p>
                     </div>
 
                     {error && (
@@ -155,7 +159,8 @@ export default function CreateLobbyPage() {
                         <button
                             type="submit"
                             disabled={loading}
-                            className="group relative w-full h-20 bg-primary rounded-[24px] font-black uppercase tracking-[0.3em] text-white transition-all overflow-hidden hover:scale-[1.02] active:scale-[0.98] flex items-center justify-center gap-4 shadow-2xl shadow-primary/40 mt-12 disabled:opacity-50 disabled:hover:scale-100 italic"
+                            aria-label="Deploy Auction Session"
+                            className="group relative w-full h-16 md:h-20 bg-primary rounded-[16px] md:rounded-[24px] font-black uppercase tracking-[0.2em] md:tracking-[0.3em] text-[10px] md:text-base text-white transition-all overflow-hidden hover:scale-[1.02] active:scale-[0.98] flex items-center justify-center gap-4 shadow-2xl shadow-primary/40 mt-8 md:mt-12 disabled:opacity-50 disabled:hover:scale-100 italic"
                         >
                             <div className="absolute inset-0 bg-gradient-to-r from-white/0 via-white/10 to-white/0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 pointer-events-none"></div>
                             {loading ? (

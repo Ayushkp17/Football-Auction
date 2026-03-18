@@ -14,13 +14,13 @@ export default function Navbar() {
     };
 
     return (
-        <nav className="fixed top-0 left-0 w-full z-[100] h-20 glass backdrop-blur-xl border-b border-white/5 flex items-center px-12 justify-between">
-            <Link href="/" className="flex items-center gap-3 group">
-                <div className="w-10 h-10 bg-primary rounded-xl flex items-center justify-center text-white shadow-lg shadow-primary/20 group-hover:scale-110 transition-transform">
-                    <span className="material-symbols-outlined font-black">stadium</span>
+        <nav className="fixed top-0 left-0 w-full z-[100] h-16 md:h-20 glass backdrop-blur-xl border-b border-white/5 flex items-center px-4 md:px-12 justify-between">
+            <Link href="/" className="flex items-center gap-2 md:gap-3 group shrink-0">
+                <div className="w-8 h-8 md:w-10 md:h-10 bg-primary rounded-xl flex items-center justify-center text-white shadow-lg shadow-primary/20 group-hover:scale-110 transition-transform">
+                    <span className="material-symbols-outlined font-black text-sm md:text-base">stadium</span>
                 </div>
-                <span className="text-xl font-black italic tracking-tighter text-white uppercase group-hover:hero-gradient-text transition-all">
-                    Football Arena
+                <span className="text-sm md:text-xl font-black italic tracking-tighter text-white uppercase group-hover:hero-gradient-text transition-all">
+                    ARENA.HQ
                 </span>
             </Link>
 
@@ -32,37 +32,26 @@ export default function Navbar() {
                             <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest italic">Manager: </span>
                             <span className="text-xs font-black text-white italic uppercase tracking-tight">{user.username}</span>
                         </div>
-                        <div className="flex items-center gap-4">
+                        <div className="flex items-center gap-2 md:gap-4">
                             <Link
                                 href="/lobby/create"
-                                className="px-6 py-2.5 bg-primary/10 border border-primary/20 rounded-xl text-[10px] font-black uppercase tracking-widest text-primary hover:bg-primary hover:text-white transition-all italic"
+                                aria-label="Create new arena"
+                                className="px-3 md:px-6 py-2 md:py-2.5 bg-primary/10 border border-primary/20 rounded-xl text-[8px] md:text-[10px] font-black uppercase tracking-widest text-primary hover:bg-primary hover:text-white transition-all italic whitespace-nowrap"
                             >
-                                Create Lobby
+                                <span className="md:hidden">CREATE</span>
+                                <span className="hidden md:inline">Create Lobby</span>
                             </Link>
                             <button
                                 onClick={handleLogout}
-                                className="px-6 py-2.5 bg-white/5 border border-white/5 rounded-xl text-[10px] font-black uppercase tracking-widest text-slate-500 hover:bg-red-500/10 hover:text-red-500 hover:border-red-500/20 transition-all italic"
+                                aria-label="Sign out"
+                                className="px-3 md:px-6 py-2 md:py-2.5 bg-white/5 border border-white/5 rounded-xl text-[8px] md:text-[10px] font-black uppercase tracking-widest text-slate-500 hover:bg-red-500/10 hover:text-red-500 hover:border-red-500/20 transition-all italic"
                             >
-                                Sign Out
+                                <span className="md:hidden">EXIT</span>
+                                <span className="hidden md:inline">Sign Out</span>
                             </button>
                         </div>
                     </>
-                ) : (
-                    <div className="flex items-center gap-4">
-                        <Link
-                            href="/login"
-                            className="px-8 py-3 text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 hover:text-white transition-all italic"
-                        >
-                            Log In
-                        </Link>
-                        <Link
-                            href="/register"
-                            className={`px-8 py-3 bg-primary rounded-xl text-[10px] font-black uppercase tracking-[0.2em] text-white shadow-lg shadow-primary/20 hover:scale-[1.05] active:scale-[0.95] transition-all italic`}
-                        >
-                            Get Started
-                        </Link>
-                    </div>
-                )}
+                ) : null}
             </div>
         </nav>
     );

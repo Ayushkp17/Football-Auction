@@ -16,8 +16,8 @@ router.post('/', authMiddleware, async (req: AuthRequest, res: Response): Promis
             return;
         }
 
-        if (budget < 10000000 || budget > 1000000000) {
-            res.status(400).json({ error: 'Budget must be between 10M and 1B' });
+        if (budget < 10000000 || budget > 500000000) {
+            res.status(400).json({ error: 'Budget must be between 10M and 500M' });
             return;
         }
         if (squadSize < 5 || squadSize > 25) {

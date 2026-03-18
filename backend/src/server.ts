@@ -1,9 +1,10 @@
 import express from 'express';
 import http from 'http';
 import cors from 'cors';
+import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 import { env } from './config/env';
-import { generalLimiter } from './middlewares/rateLimiter';
+import { generalLimiter, authLimiter, restBidLimiter } from './middlewares/rateLimiter';
 import authRoutes from './controllers/authController';
 import lobbyRoutes from './controllers/lobbyController';
 import { setupSocketServer } from './sockets/socketServer';
@@ -25,17 +26,37 @@ const server = http.createServer(app);
 // Trust proxy headers (ngrok -> Next.js -> Express = 2 hops)
 app.set('trust proxy', 2);
 
+// Security headers (XSS protection, clickjacking prevention, MIME sniffing, etc.)
+app.use(helmet({
+    contentSecurityPolicy: {
+        directives: {
+            defaultSrc: ["'self'"],
+            scriptSrc: ["'self'"],
+            styleSrc: ["'self'", "'unsafe-inline'"],
+            connectSrc: ["'self'", env.FRONTEND_URL],
+            imgSrc: ["'self'", 'data:'],
+            frameSrc: ["'none'"],
+        },
+    },
+    crossOriginEmbedderPolicy: false, // required if serving assets cross-origin
+}));
+
+// CORS: only allow the configured frontend origin in production
 app.use(cors({
     origin: function (origin, callback) {
-        if (env.NODE_ENV !== 'production' || !origin) {
+        // In development, allow all origins (including no-origin tools like curl/Postman)
+        if (env.NODE_ENV === 'development') {
+            callback(null, true);
+        } else if (!origin || origin === env.FRONTEND_URL) {
+            // In production, only the configured frontend URL is allowed
             callback(null, true);
         } else {
-            callback(null, env.FRONTEND_URL);
+            callback(new Error(`CORS blocked origin: ${origin}`));
         }
     },
     credentials: true,
 }));
-app.use(express.json());
+app.use(express.json({ limit: '10kb' })); // cap request body size
 app.use(cookieParser());
 app.use(generalLimiter);
 
@@ -44,8 +65,8 @@ app.get('/api/health', (_req, res) => {
     res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });
 
-// Routes
-app.use('/api/auth', authRoutes);
+// Routes — auth routes get a stricter rate limiter
+app.use('/api/auth', authLimiter, authRoutes);
 app.use('/api/lobbies', lobbyRoutes);
 
 // Player list endpoint
@@ -120,18 +141,23 @@ app.get('/api/auction/:lobbyId/state', async (req, res) => {
             return;
         }
 
+        const lobby = await prisma.lobby.findUnique({ where: { id: lobbyId }, select: { budget: true } });
+
         // Get current player data from DB
         let currentPlayer = null;
         if (state.currentPlayerId) {
             const player = await prisma.player.findUnique({ where: { id: state.currentPlayerId } });
+            
             if (player) {
+                const scaleFactor = lobby ? Number(lobby.budget) / 100000000 : 1;
+                const adjustedBasePrice = Math.round(Number(player.base_price) * scaleFactor);
                 currentPlayer = {
                     id: player.id,
                     name: player.name,
                     position: player.position,
                     rating: player.rating,
                     league: player.league,
-                    base_price: player.base_price.toString(),
+                    base_price: adjustedBasePrice.toString(),
                 };
             }
         }
@@ -183,6 +209,7 @@ app.get('/api/auction/:lobbyId/state', async (req, res) => {
             active: true,
             status: state.status,
             currentPlayer,
+            initialBudget: lobby?.budget.toString() || '100000000',
             highestBid: state.highestBid || 0,
             highestBidder: state.highestBidder || '',
             highestBidderName,
@@ -415,7 +442,7 @@ app.post('/api/auction/:lobbyId/start', authMiddleware as any, async (req: any, 
 });
 
 // Place bid (REST — eliminates socket dependency for bidding)
-app.post('/api/auction/:lobbyId/bid', authMiddleware as any, async (req: any, res: any) => {
+app.post('/api/auction/:lobbyId/bid', restBidLimiter, authMiddleware as any, async (req: any, res: any) => {
     try {
         const { AuctionService } = await import('./services/auctionService');
         const { prisma } = await import('./config/db');
@@ -461,6 +488,22 @@ app.post('/api/auction/:lobbyId/bid', authMiddleware as any, async (req: any, re
 
 // Setup Socket.io
 io = setupSocketServer(server);
+
+// Cleanup expired lobbies every 1 minute
+setInterval(async () => {
+    try {
+        const { LobbyService } = await import('./services/lobbyService');
+        const endedLobbies = await LobbyService.cleanupExpiredLobbies();
+        if (endedLobbies.length > 0 && io) {
+            endedLobbies.forEach(lobby => {
+                io.to(lobby.id).emit('lobby-ended', { reason: 'Timed out' });
+                console.log(`🧹 Cleaned up expired lobby: ${lobby.id} (${lobby.invite_code})`);
+            });
+        }
+    } catch (err) {
+        console.error('Lobby cleanup error:', err);
+    }
+}, 60 * 1000);
 
 // Start server
 server.listen(env.PORT, () => {

@@ -5,6 +5,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
 import Link from 'next/link';
+import Navbar from '@/components/Navbar';
 
 export default function LobbiesPage() {
     const { user, loading: authLoading } = useAuth();
@@ -14,10 +15,31 @@ export default function LobbiesPage() {
     const [joinCode, setJoinCode] = useState('');
     const [joinError, setJoinError] = useState('');
     const [joiningLobbyId, setJoiningLobbyId] = useState<string | null>(null);
+    const [currentTime, setCurrentTime] = useState(Date.now());
+
+    useEffect(() => {
+        const timer = setInterval(() => setCurrentTime(Date.now()), 1000);
+        return () => clearInterval(timer);
+    }, []);
+
+    const getTimeRemaining = (createdAt: string) => {
+        const start = new Date(createdAt).getTime();
+        const limit = 10 * 60 * 1000; // 10 minutes
+        const remaining = Math.max(0, limit - (currentTime - start));
+
+        const minutes = Math.floor(remaining / 60000);
+        const seconds = Math.floor((remaining % 60000) / 1000);
+
+        return {
+            text: `${minutes}:${seconds.toString().padStart(2, '0')}`,
+            isExpired: remaining <= 0,
+            isUrgent: remaining < 2 * 60 * 1000 // Under 2 mins
+        };
+    };
 
     useEffect(() => {
         if (!authLoading && !user) {
-            router.push('/login');
+            router.push('/');
             return;
         }
         if (user) {
@@ -79,59 +101,34 @@ export default function LobbiesPage() {
 
     return (
         <div className="bg-background-dark text-slate-100 min-h-screen selection:bg-primary/30">
-            {/* Top Navbar */}
-            <nav className="sticky top-0 z-50 glass border-b border-white/5 w-full">
-                <div className="max-w-[1400px] mx-auto px-6 h-20 flex items-center justify-between">
-                    <div className="flex items-center gap-8">
-                        <Link href="/" className="flex items-center gap-3">
-                            <div className="w-10 h-10 bg-primary rounded-xl flex items-center justify-center pulse-glow">
-                                <span className="material-symbols-outlined text-white text-2xl">sports_soccer</span>
-                            </div>
-                            <h1 className="text-xl font-extrabold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-white to-slate-400">ARENA.HQ</h1>
-                        </Link>
-                        <div className="hidden md:flex items-center gap-6">
-                            <Link className="text-sm font-semibold text-primary" href="/lobbies">Lobbies</Link>
-                            <a className="text-sm font-medium text-slate-400 hover:text-white transition-colors" href="#">Marketplace</a>
-                            <a className="text-sm font-medium text-slate-400 hover:text-white transition-colors" href="#">Leaderboard</a>
-                        </div>
-                    </div>
+            <Navbar />
 
-                    <div className="flex items-center gap-4">
-                        <div className="hidden sm:flex gap-2 bg-white/5 p-1 rounded-full border border-white/10">
-                            <div className="px-4 py-1.5 rounded-full bg-primary/10 border border-primary/20 flex items-center gap-2">
-                                <span className="material-symbols-outlined text-primary text-sm">military_tech</span>
-                                <span className="text-[10px] font-bold text-primary uppercase">{user?.username}</span>
-                            </div>
-                        </div>
-                        <div className="h-10 w-10 rounded-full border-2 border-primary/50 overflow-hidden cursor-pointer hover:border-primary transition-all bg-slate-800 flex items-center justify-center font-bold">
-                            {user?.username?.charAt(0).toUpperCase()}
-                        </div>
-                    </div>
-                </div>
-            </nav>
-
-            <main className="max-w-[1400px] mx-auto px-6 py-10">
+            <main className="max-w-[1400px] mx-auto px-4 md:px-6 py-6 md:py-10 pt-24 md:pt-32">
                 <div className="flex flex-col lg:flex-row gap-8">
                     {/* Left Content Area */}
-                    <div className="flex-1 space-y-8">
+                    <div className="flex-1 space-y-6 md:y-8">
                         {/* Header Section */}
                         <div className="space-y-6">
                             <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
                                 <div>
-                                    <h2 className="text-4xl font-black tracking-tighter text-white uppercase italic">Available Arenas</h2>
-                                    <p className="text-slate-400 mt-1">Global real-time auction lobbies currently accepting bids.</p>
+                                    <h2 className="text-3xl md:text-4xl font-black tracking-tighter text-white uppercase italic">Available Arenas</h2>
+                                    <p className="text-xs md:text-sm text-slate-400 mt-1">Global real-time auction lobbies currently accepting bids.</p>
                                 </div>
-                                <div className="flex gap-2">
-                                    <form onSubmit={handleJoin} className="flex gap-2">
+                                <div className="flex gap-2 w-full md:w-auto">
+                                    <form onSubmit={handleJoin} className="flex gap-2 w-full">
                                         <input
                                             type="text"
-                                            className="bg-white/5 border border-white/10 rounded-full py-2 px-4 text-xs font-bold uppercase tracking-widest focus:ring-1 focus:ring-primary outline-none"
+                                            className="flex-1 md:flex-none bg-white/5 border border-white/10 rounded-full py-3 md:py-2 px-4 text-[10px] md:text-xs font-bold uppercase tracking-widest focus:ring-1 focus:ring-primary outline-none"
                                             placeholder="INVITE CODE"
                                             value={joinCode}
                                             onChange={(e) => setJoinCode(e.target.value)}
                                             maxLength={8}
                                         />
-                                        <button type="submit" className="px-4 py-2 bg-primary/20 border border-primary/30 rounded-full hover:bg-primary/30 transition-all text-xs font-bold uppercase tracking-wider text-primary">
+                                        <button
+                                            type="submit"
+                                            aria-label="Join lobby with code"
+                                            className="px-6 md:px-4 py-3 md:py-2 bg-primary/20 border border-primary/30 rounded-full hover:bg-primary/30 transition-all text-[10px] md:text-xs font-bold uppercase tracking-wider text-primary"
+                                        >
                                             Join
                                         </button>
                                     </form>
@@ -148,14 +145,10 @@ export default function LobbiesPage() {
                                         type="text"
                                     />
                                 </div>
-                                <div className="flex gap-2 overflow-x-auto pb-2 md:pb-0">
+                                <div className="flex gap-2 overflow-x-auto pb-2 md:pb-0 scrollbar-hide">
                                     <button className="whitespace-nowrap flex items-center gap-2 px-6 py-3 rounded-full bg-primary text-white font-bold text-sm shadow-lg shadow-primary/20">
                                         <span className="material-symbols-outlined text-sm">sports_soccer</span>
                                         Football
-                                    </button>
-                                    <button className="whitespace-nowrap flex items-center gap-2 px-6 py-3 rounded-full bg-white/5 border border-white/10 text-slate-400 font-bold text-sm hover:border-white/20 transition-all">
-                                        <span className="material-symbols-outlined text-sm">sports_cricket</span>
-                                        Cricket
                                     </button>
                                 </div>
                             </div>
@@ -176,65 +169,84 @@ export default function LobbiesPage() {
                             </div>
                         ) : (
                             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-                                {lobbies.map((lobby) => (
-                                    <div
-                                        key={lobby.id}
-                                        onClick={() => handleCardJoin(lobby)}
-                                        className="glass rounded-3xl p-6 flex flex-col gap-6 group hover:border-primary/40 transition-all duration-300 cursor-pointer relative overflow-hidden"
-                                    >
-                                        <div className="flex justify-between items-start">
-                                            <div className="space-y-1">
-                                                <h3 className="text-xl font-black text-white italic group-hover:text-primary transition-colors uppercase tracking-tight">
-                                                    {lobby.host?.username}&apos;s ARENA
-                                                </h3>
-                                                <div className="flex items-center gap-2">
-                                                    <div className="w-5 h-5 rounded-full bg-slate-700 flex items-center justify-center text-[8px] font-bold">
-                                                        {lobby.host?.username?.charAt(0)}
+                                {lobbies.map((lobby) => {
+                                    const { text: timeRemaining, isUrgent } = getTimeRemaining(lobby.created_at);
+
+                                    return (
+                                        <div
+                                            key={lobby.id}
+                                            onClick={() => handleCardJoin(lobby)}
+                                            className="glass rounded-3xl p-6 flex flex-col gap-6 group hover:border-primary/40 transition-all duration-300 cursor-pointer relative overflow-hidden"
+                                        >
+                                            <div className="flex justify-between items-start">
+                                                <div className="space-y-1">
+                                                    <h3 className="text-xl font-black text-white italic group-hover:text-primary transition-colors uppercase tracking-tight">
+                                                        {lobby.host?.username}&apos;s ARENA
+                                                    </h3>
+                                                    <div className="flex items-center gap-2">
+                                                        <div className="w-5 h-5 rounded-full bg-slate-700 flex items-center justify-center text-[8px] font-bold">
+                                                            {lobby.host?.username?.charAt(0)}
+                                                        </div>
+                                                        <span className="text-xs text-slate-400">Host: {lobby.host?.username}</span>
                                                     </div>
-                                                    <span className="text-xs text-slate-400">Host: {lobby.host?.username}</span>
+                                                </div>
+                                                <div className="flex flex-col items-end gap-2 text-right">
+                                                    <span className="px-3 py-1 bg-accent-teal/10 border border-accent-teal/20 text-accent-teal text-[10px] font-bold rounded-full uppercase tracking-widest italic">
+                                                        {lobby.status === 'LIVE' ? 'Live Now' : 'In Lobby'}
+                                                    </span>
+                                                    {lobby.status === 'WAITING' && (
+                                                        <div className={`flex flex-col items-end gap-1 ${isUrgent ? 'animate-pulse' : ''}`}>
+                                                            <span className="text-[8px] font-black text-slate-500 uppercase tracking-widest leading-none">Expires In</span>
+                                                            <div className={`px-2 py-0.5 rounded-lg border text-[10px] font-black italic flex items-center gap-1 ${isUrgent ? 'bg-red-500/10 border-red-500/20 text-red-500' : 'bg-white/5 border-white/5 text-slate-400'}`}>
+                                                                <span className="material-symbols-outlined text-[12px]">timer</span>
+                                                                {timeRemaining}
+                                                            </div>
+                                                        </div>
+                                                    )}
                                                 </div>
                                             </div>
-                                            <span className="px-3 py-1 bg-accent-teal/10 border border-accent-teal/20 text-accent-teal text-[10px] font-bold rounded-full uppercase tracking-widest italic">
-                                                {lobby.status === 'active' ? 'Live Now' : 'In Lobby'}
-                                            </span>
-                                        </div>
 
-                                        <div className="space-y-2">
-                                            <div className="flex justify-between text-xs font-bold text-slate-300 uppercase tracking-wide">
-                                                <span>Participants</span>
-                                                <span className="text-primary">{lobby.participantCount || 0} / 6</span>
+                                            <div className="space-y-2">
+                                                <div className="flex justify-between text-xs font-bold text-slate-300 uppercase tracking-wide">
+                                                    <span>Participants</span>
+                                                    <span className="text-primary">{lobby.participantCount || 0} / 6</span>
+                                                </div>
+                                                <div className="w-full bg-white/5 h-1.5 rounded-full overflow-hidden">
+                                                    <div
+                                                        className="bg-primary h-full transition-all duration-500"
+                                                        style={{ width: `${Math.min(100, ((lobby.participantCount || 0) / 6) * 100)}%` }}
+                                                    ></div>
+                                                </div>
                                             </div>
-                                            <div className="w-full bg-white/5 h-1.5 rounded-full overflow-hidden">
-                                                <div
-                                                    className="bg-primary h-full transition-all duration-500"
-                                                    style={{ width: `${Math.min(100, ((lobby.participantCount || 0) / 6) * 100)}%` }}
-                                                ></div>
-                                            </div>
-                                        </div>
 
-                                        <div className="flex items-center justify-between mt-2">
-                                            <div className="flex flex-col">
-                                                <span className="text-[10px] text-slate-500 uppercase font-bold tracking-wider">Entry Budget</span>
-                                                <span className="text-lg font-black text-white">{formatBudget(lobby.budget)}</span>
+                                            <div className="flex items-center justify-between mt-2">
+                                                <div className="flex flex-col">
+                                                    <span className="text-[10px] text-slate-500 uppercase font-bold tracking-wider">Entry Budget</span>
+                                                    <span className="text-lg font-black text-white">{formatBudget(lobby.budget)}</span>
+                                                </div>
+                                                <button
+                                                    aria-label={`Join ${lobby.host?.username}'s arena`}
+                                                    className={`px-6 md:px-8 py-3 bg-primary rounded-full text-[10px] md:text-xs font-black uppercase tracking-widest text-white transition-all duration-300 ${joiningLobbyId === lobby.id ? 'opacity-50' : 'hover:scale-105 active:scale-95'}`}
+                                                >
+                                                    {joiningLobbyId === lobby.id ? 'Joining...' : 'Join Arena'}
+                                                </button>
                                             </div>
-                                            <button
-                                                className={`px-8 py-3 bg-primary rounded-full text-xs font-black uppercase tracking-widest text-white transition-all duration-300 ${joiningLobbyId === lobby.id ? 'opacity-50' : 'hover:scale-105 active:scale-95'}`}
-                                            >
-                                                {joiningLobbyId === lobby.id ? 'Joining...' : 'Join Arena'}
-                                            </button>
                                         </div>
-                                    </div>
-                                ))}
+                                    );
+                                })}
                             </div>
                         )}
                     </div>
 
                     {/* Right Sidebar */}
-                    <aside className="w-full lg:w-80 space-y-6">
+                    <aside className="w-full lg:w-80 space-y-6 lg:sticky lg:top-32 h-fit">
                         {/* Quick Create Card */}
                         <div className="bg-gradient-to-br from-primary to-accent-teal rounded-3xl p-[1px] shadow-2xl shadow-primary/20">
                             <div className="bg-background-dark/90 rounded-[calc(1.5rem-2px)] p-6 flex flex-col items-center text-center gap-6">
-                                <div className="w-16 h-16 rounded-full bg-primary/20 flex items-center justify-center border-2 border-primary/50 group cursor-pointer hover:bg-primary/40 transition-all pulse-glow">
+                                <div
+                                    onClick={() => router.push('/lobby/create')}
+                                    className="w-16 h-16 rounded-full bg-primary/20 flex items-center justify-center border-2 border-primary/50 group cursor-pointer hover:bg-primary/40 transition-all pulse-glow"
+                                >
                                     <span className="material-symbols-outlined text-primary text-4xl group-hover:scale-110 transition-transform">add_circle</span>
                                 </div>
                                 <div className="space-y-2">
@@ -243,7 +255,8 @@ export default function LobbiesPage() {
                                 </div>
                                 <button
                                     onClick={() => router.push('/lobby/create')}
-                                    className="w-full py-4 bg-primary text-white rounded-full font-black uppercase tracking-widest text-xs hover:bg-primary/90 transition-all"
+                                    aria-label="Create a new lobby"
+                                    className="w-full py-4 bg-primary text-white rounded-full font-black uppercase tracking-widest text-xs hover:bg-primary/90 transition-all shadow-lg shadow-primary/20"
                                 >
                                     Create Lobby
                                 </button>
